@@ -36,6 +36,7 @@
     <string name="back">Назад</string>
     <string name="basic">Основное</string>
     <string name="field_mandatory">Поле яввляется обязательным</string>
+    <string name="not_all_required_fields">Не все обязательные поля были заполнены</string>
     <string name="name">Название</string>
     <string name="name_example">Например: Торшер у дивана</string>
     <string name="manufacturer">Производитель</string>

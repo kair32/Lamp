@@ -13,20 +13,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import su.aks.lamp.lamp.create.LampFieldState
+import su.aks.lamp.lamp.create.LampFieldConfig
 import su.aks.lamp.ui.theme.ColorHint
 import su.aks.lamp.ui.theme.LightGray
 import su.aks.lamp.ui.theme.StrokeColor
 
 @Composable
 fun AddedLampFieldItem(
-    lampField: LampFieldState<*>,
-    onValueChange: (LampFieldState<*>) -> Unit,
+    value: String,
+    config: LampFieldConfig,
+    isError: Boolean = false,
+    onValueChange: (String) -> Unit,
     trailingIcon: @Composable (() -> Unit)? = null,
 ) {
     Text(
         modifier = Modifier.padding(top = 16.dp),
-        text = stringResource(lampField.config.titleId),
+        text = stringResource(config.titleId),
         fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
     )
@@ -34,21 +36,21 @@ fun AddedLampFieldItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp),
-        value = lampField.displayValue,
-        onValueChange = { onValueChange(lampField.updateFromInput(it)) },
+        value = value,
+        onValueChange = { onValueChange(it) },
         label = {
             Text(
                 text = stringResource(
-                    id = if (lampField.isError && lampField.config.errorRes != null)
-                        lampField.config.errorRes
-                    else lampField.config.hintRes
+                    id = if (isError && config.errorRes != null)
+                        config.errorRes
+                    else config.hintRes
                 )
             )
         },
-        isError = lampField.isError,
-        keyboardOptions = KeyboardOptions(keyboardType = lampField.config.keyboardType),
-        singleLine = lampField.config.maxLines == 1,
-        maxLines = lampField.config.maxLines,
+        isError = isError,
+        keyboardOptions = KeyboardOptions(keyboardType = config.keyboardType),
+        singleLine = config.maxLines == 1,
+        maxLines = config.maxLines,
         trailingIcon = trailingIcon,
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(

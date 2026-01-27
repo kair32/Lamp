@@ -18,7 +18,9 @@ import su.aks.lamp.db.LampDatabaseHolder
 import kotlin.String
 
 internal sealed class AddedLampSingleEvent {
-    data object Successful: AddedLampSingleEvent()
+    data object Successful : AddedLampSingleEvent()
+    data object NotValidate : AddedLampSingleEvent()
+    data class Error(val msg: String?) : AddedLampSingleEvent()
 }
 
 @HiltViewModel(assistedFactory = AddedLampViewModel.Factory::class)
@@ -32,63 +34,72 @@ internal class AddedLampViewModel @AssistedInject constructor(
     private val _singleEvents = Channel<AddedLampSingleEvent>()
     val singleEvents = _singleEvents.receiveAsFlow()
 
-    @Suppress("UNCHECKED_CAST")
-    fun updateField(field: LampFieldState<*>) {
-        _state.update { current ->
-            when (field.config) {
-                is LampFieldConfig.Name -> {
-                    require(field.value is String) { "Name must be String" }
-                        //возможно сюда стоит вкорячить реализацию валидации
-                        //И брать данные из LampFieldState.LampFieldConfig.isValidate()
-                    current.copy(name = field as LampFieldState<String>)
-                }
-                is LampFieldConfig.Manufacturer -> {
-                    require(field.value is String) { "Manufacturer must be String" }
-                    current.copy(manufacturer = field as LampFieldState<String>)
-                }
-
-                is LampFieldConfig.Model -> {
-                    require(field.value is String) { "Model must be String" }
-                    current.copy(model = field as LampFieldState<String>)
-                }
-
-                is LampFieldConfig.Base -> {
-                    require(field.value is String) { "Base must be String" }
-                    current.copy(base = field as LampFieldState<String>)
-                }
-
-                is LampFieldConfig.Power -> {
-                    require(field.value is Int) { "Power must be Int" }
-                    current.copy(power = field as LampFieldState<Int?>)
-                }
-
-                is LampFieldConfig.LuminousFlux -> {
-                    require(field.value is Int) { "LuminousFlux must be Int" }
-                    current.copy(luminousFlux = field as LampFieldState<Int?>)
-                }
-
-                is LampFieldConfig.Date -> {
-                    require(field.value is Long?) { "Date must be Long?" }
-                    current.copy(date = field as LampFieldState<Long?>)
-                }
-
-                is LampFieldConfig.ColorTemperature -> {
-                    require(field.value is Int) { "ColorTemperature must be Int" }
-                    current.copy(colorTemperature = field as LampFieldState<Int?>)
-                }
-
-                is LampFieldConfig.Warranty -> {
-                    require(field.value is Int) { "Warranty must be Int" }
-                    current.copy(warranty = field as LampFieldState<Int?>)
-                }
-
-                is LampFieldConfig.Notes -> {
-                    require(field.value is String) { "Notes must be String" }
-                    current.copy(notes = field as LampFieldState<String?>)
-                }
-            }
+    fun updateName(value: String) {
+        _state.update {
+            it.copy(
+                name = value,
+                isValidateName = if (value.isBlank()) StatusField.NOT_VALIDATE else StatusField.VALIDATE
+            )
         }
     }
+
+    fun updateManufacturer(value: String) {
+        _state.update {
+            it.copy(
+                manufacturer = value,
+                isValidateManufacturer = StatusField.updateStatus(value)
+            )
+        }
+    }
+
+    fun updateModel(value: String) {
+        _state.update {
+            it.copy(
+                model = value,
+                isValidateModel = StatusField.updateStatus(value)
+            )
+        }
+    }
+
+    fun updateBase(value: String) {
+        _state.update {
+            it.copy(
+                base = value,
+                isValidateBase = StatusField.updateStatus(value)
+            )
+        }
+    }
+
+    fun updatePower(value: String) {
+        value.toIntOrNull()?.let { valueInt ->
+            _state.update { it.copy(power = valueInt) }
+        }
+    }
+
+    fun updateLuminousFlux(value: String) {
+        value.toIntOrNull()?.let { valueInt ->
+            _state.update { it.copy(luminousFlux = valueInt) }
+        }
+    }
+
+    fun updateColorTemperature(value: Int) {
+        _state.update { it.copy(colorTemperature = value) }
+    }
+
+    fun updateDate(value: Long?) {
+        _state.update { it.copy(date = value) }
+    }
+
+    fun updateWarranty(value: String) {
+        value.toIntOrNull()?.let { valueInt ->
+            _state.update { it.copy(warranty = valueInt) }
+        }
+    }
+
+    fun updateNotes(value: String) {
+        _state.update { it.copy(notes = value) }
+    }
+
 
     fun onSave() {
         viewModelScope.launch(IO) {
@@ -98,21 +109,32 @@ internal class AddedLampViewModel @AssistedInject constructor(
                         lampDatabase.saveLamp(
                             Lamp(
                                 roomId = roomId,
-                                name = name.value,
-                                manufacturer = manufacturer.value,
-                                model = model.value,
-                                base = base.value,
-                                power = power.value,
-                                luminousFlux = luminousFlux.value,
-                                payDate = date.value,
-                                colorTemperature = colorTemperature.value,
-                                warranty = warranty.value,
-                                notes = notes.value,
+                                name = name,
+                                manufacturer = manufacturer,
+                                model = model,
+                                base = base,
+                                power = power,
+                                luminousFlux = luminousFlux,
+                                payDate = date,
+                                colorTemperature = colorTemperature,
+                                warranty = warranty,
+                                notes = notes,
                             )
                         )
                         _singleEvents.send(AddedLampSingleEvent.Successful)
+                    } catch (e: Exception) {
+                        _singleEvents.send(AddedLampSingleEvent.Error(e.message))
                     }
-                    catch (e: Exception) {}
+                } else {
+                    _singleEvents.send(AddedLampSingleEvent.NotValidate)
+                    _state.update {
+                        it.copy(
+                            isValidateName = StatusField.updateStatus(name),
+                            isValidateManufacturer = StatusField.updateStatus(manufacturer),
+                            isValidateModel = StatusField.updateStatus(model),
+                            isValidateBase = StatusField.updateStatus(base),
+                        )
+                    }
                 }
             }
         }

@@ -28,11 +28,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import su.aks.lamp.R
 import su.aks.lamp.lamp.create.components.AddedLampFieldItem
 import su.aks.lamp.lamp.create.components.LampSlider
+import su.aks.lamp.snack.LocalMessenger
 import su.aks.lamp.ui.components.AppBar
 import su.aks.lamp.ui.components.DatePickerModal
 import su.aks.lamp.ui.components.LampButton
 import su.aks.lamp.ui.components.LampOutlinedButton
 import su.aks.lamp.ui.components.collectWithLifecycle
+import su.aks.lamp.ui.components.convertDateToMillis
 
 @Composable
 fun AddedLampScreen(
@@ -44,19 +46,24 @@ fun AddedLampScreen(
         hiltViewModel(creationCallback = { factory: AddedLampViewModel.Factory ->
             factory.create(roomId)
         })
+    val messenger = LocalMessenger.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
+    val notValidateText = stringResource(R.string.not_all_required_fields)
+    val errorText = stringResource(R.string.error_message)
 
     viewModel.singleEvents.collectWithLifecycle {
         when (it) {
             is AddedLampSingleEvent.Successful -> onBack()
+            is AddedLampSingleEvent.NotValidate -> messenger.publishInfo(notValidateText)
+            is AddedLampSingleEvent.Error -> messenger.publishError(errorText + it.msg)
         }
     }
 
     if (showDatePicker) {
         DatePickerModal(
             onDateSelected = {
-                viewModel.updateField(state.date.copy(value = it))
+                viewModel.updateDate(it)
             },
             onDismiss = { showDatePicker = false })
     }
@@ -79,18 +86,24 @@ fun AddedLampScreen(
                 fontWeight = FontWeight.SemiBold,
             )
             AddedLampFieldItem(
-                lampField = state.name,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.name,
+                config = LampFieldConfig.Name,
+                isError = state.isValidateName == StatusField.NOT_VALIDATE,
+                onValueChange = { viewModel.updateName(it) },
             )
 
             AddedLampFieldItem(
-                lampField = state.manufacturer,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.manufacturer,
+                isError = state.isValidateManufacturer == StatusField.NOT_VALIDATE,
+                config = LampFieldConfig.Manufacturer,
+                onValueChange = { viewModel.updateManufacturer(it) },
             )
 
             AddedLampFieldItem(
-                lampField = state.model,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.model,
+                isError = state.isValidateModel == StatusField.NOT_VALIDATE,
+                config = LampFieldConfig.Model,
+                onValueChange = { viewModel.updateModel(it) },
             )
 
             Text(
@@ -101,18 +114,22 @@ fun AddedLampScreen(
             )
 
             AddedLampFieldItem(
-                lampField = state.base,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.base,
+                isError = state.isValidateBase == StatusField.NOT_VALIDATE,
+                config = LampFieldConfig.Base,
+                onValueChange = { viewModel.updateBase(it) },
             )
 
             AddedLampFieldItem(
-                lampField = state.power,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.power?.toString().orEmpty(),
+                config = LampFieldConfig.Power,
+                onValueChange = { viewModel.updatePower(it) },
             )
 
             AddedLampFieldItem(
-                lampField = state.luminousFlux,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.luminousFlux?.toString().orEmpty(),
+                config = LampFieldConfig.LuminousFlux,
+                onValueChange = { viewModel.updateLuminousFlux(it) },
             )
 
             Row(
@@ -131,17 +148,13 @@ fun AddedLampScreen(
 
                 Text(
                     modifier = Modifier,
-                    text = if (state.colorTemperature.value != null && state.colorTemperature.value!! > 0) "${state.colorTemperature.value} K" else "",
+                    text = if (state.colorTemperature != null && state.colorTemperature!! > 0) "${state.colorTemperature} K" else "",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
             LampSlider(
-                onValueChange = {
-                    viewModel.updateField(
-                        state.colorTemperature.copy(value = it)
-                    )
-                }
+                onValueChange = { viewModel.updateColorTemperature(it) }
             )
 
             Text(
@@ -152,8 +165,9 @@ fun AddedLampScreen(
             )
 
             AddedLampFieldItem(
-                lampField = state.date,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.getDisplayDate(),
+                config = LampFieldConfig.Date,
+                onValueChange = { viewModel.updateDate(convertDateToMillis(it)) },
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }) {
                         Icon(
@@ -164,13 +178,15 @@ fun AddedLampScreen(
                 })
 
             AddedLampFieldItem(
-                lampField = state.warranty,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.warranty?.toString().orEmpty(),
+                config = LampFieldConfig.Warranty,
+                onValueChange = { viewModel.updateWarranty(it) },
             )
 
             AddedLampFieldItem(
-                lampField = state.notes,
-                onValueChange = { state -> viewModel.updateField(state) },
+                value = state.notes.orEmpty(),
+                config = LampFieldConfig.Notes,
+                onValueChange = { viewModel.updateNotes(it) },
             )
 
             LampButton(

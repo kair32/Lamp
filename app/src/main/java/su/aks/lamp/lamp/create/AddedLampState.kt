@@ -1,22 +1,37 @@
 package su.aks.lamp.lamp.create
 
+import su.aks.lamp.ui.components.convertMillisToDate
+
 data class AddedLampState(
-    val name: LampFieldState<String> = LampFieldState(LampFieldConfig.Name),
-    val manufacturer: LampFieldState<String> = LampFieldState(LampFieldConfig.Manufacturer),
-    val model: LampFieldState<String> = LampFieldState(LampFieldConfig.Model),
-    val base: LampFieldState<String> = LampFieldState(LampFieldConfig.Base),
-    val power: LampFieldState<Int?> = LampFieldState(LampFieldConfig.Power),
-    val luminousFlux: LampFieldState<Int?> = LampFieldState(LampFieldConfig.LuminousFlux),
-    val date: LampFieldState<Long?> = LampFieldState(LampFieldConfig.Date),
-    val colorTemperature: LampFieldState<Int?> = LampFieldState(LampFieldConfig.ColorTemperature),
-    val warranty: LampFieldState<Int?> = LampFieldState(LampFieldConfig.Warranty),
-    val notes: LampFieldState<String?> = LampFieldState(LampFieldConfig.Notes),
+    val name: String = "",
+    val manufacturer: String = "",
+    val model: String = "",
+    val base: String = "",
+    val power: Int? = null,
+    val luminousFlux: Int? = null,
+    val date: Long? = null,
+    val colorTemperature: Int? = null,
+    val warranty: Int? = null,
+    val notes: String? = null,
+
+    val isValidateName: StatusField = StatusField.NUN,
+    val isValidateManufacturer: StatusField = StatusField.NUN,
+    val isValidateModel: StatusField = StatusField.NUN,
+    val isValidateBase: StatusField = StatusField.NUN,
 ) {
     fun isValid(): Boolean {
-        return listOf(
-            name, manufacturer, model, base, power,
-            luminousFlux, date, colorTemperature,
-            warranty, notes
-        ).all { !it.isError }
+        return isValidateName == StatusField.VALIDATE &&
+                isValidateManufacturer == StatusField.VALIDATE &&
+                isValidateModel == StatusField.VALIDATE &&
+                isValidateBase == StatusField.VALIDATE
+    }
+
+    fun getDisplayDate(): String = convertMillisToDate(date)
+}
+
+enum class StatusField {
+    NOT_VALIDATE, NUN, VALIDATE;
+    companion object {
+        fun updateStatus(value: String) =  if (value.isBlank()) NOT_VALIDATE else VALIDATE
     }
 }

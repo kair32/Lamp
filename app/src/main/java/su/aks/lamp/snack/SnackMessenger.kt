@@ -32,9 +32,7 @@ private class DefaultPublisher : Messenger {
         scope.launch { Log.e("LAMP-MESSAGE", message) }
     }
 
-    override fun publishInfo(
-        message: String,
-    ) {
+    override fun publishInfo(message: String) {
         scope.launch { Log.i("LAMP-MESSAGE", message) }
     }
 }
